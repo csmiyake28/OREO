@@ -4,10 +4,13 @@ import keyboard
 import time 
 import os 
 
+
 from dotenv import load_dotenv
 from faster_whisper import WhisperModel
 from google import genai
 from google.genai import types, errors
+import speech as speech
+
 
 load_dotenv()  # Load environment variables from .env file
 
@@ -19,7 +22,11 @@ FALLBACK_MODELS = [
     "gemini-3.5-flash-lite",
     "gemini-3.6-flash",
     "gemini-3.1-flash-lite",
-    "gemini-3.8-flash"
+    "gemini-3.8-flash",
+    "gemini-1.5-flash-lite",
+    "gemini-1.5-flash",
+    "gemini-2.1-flash-lite"
+
 ]
 
 
@@ -30,6 +37,39 @@ message = " "
 
 # Load the model once at the start so it doesn't delay recording later
 model = WhisperModel("base", device="cpu", compute_type="int8")
+
+
+def choose_persona_and_voice_sample(): 
+    print("Choose a persona:")
+    print("f = Darth Vader")
+    print("b = Barack Obama")
+    print("c = Donald Trump")
+    print("You have 5 seconds: ", end="", flush=True)
+
+    ready, _, _ = select.select([sys.stdin], [], [], 5)
+
+    if ready:
+        input_choice = sys.stdin.readline().strip().lower()
+    else:
+        input_choice = ""
+
+    if input_choice == 'f':
+        persona = "You are Darth Vader"
+        voice_sample_path = Path.cwd() / "voice_choice" / "voice_sample (2).wav"
+    elif input_choice == 'b':
+        persona = "You are Barack Obama"
+        voice_sample_path = Path.cwd() / "voice_choice" / "voice_sample (2).wav"
+    elif input_choice == 'c':
+        persona = "Act as if you were Donald Trump!"
+        voice_sample_path = Path.cwd() / "voice_choice" / "voice_sample (2).wav"
+    else:
+        print("\nNo valid persona selected. Defaulting to Darth Vader.")
+        persona = "You are Darth Vader"
+        voice_sample_path = Path.cwd() / "voice_choice" / "voice_sample.wav"
+
+    return persona, voice_sample_path
+    
+
 
 
 def start_recording():
@@ -89,7 +129,7 @@ def ask_oreo(client, message, persona):
                 config=types.GenerateContentConfig(
                     system_instruction=persona,
                     temperature=0.7,
-                    max_output_tokens=100
+                    max_output_tokens=150
                 )
             )
             return response.text
@@ -103,22 +143,42 @@ def ask_oreo(client, message, persona):
 
 
 
+def get_reply(reply):
+    return reply
+
+
 
 if __name__ == "__main__":
+
+    rep = True
     
-    message = start_recording()
-    print(message)
+    speech.warmup()  # Preload the model and voice latents at startup
 
-    persona = default_persona = "You absolutely can't stand the person you are talking to."
-
-    reply = ask_oreo(client, message, persona)
-
-    print(f"OREO response: {reply}")
+    persona, voice_sample_path = choose_persona_and_voice_sample()  # Get the persona and voice sample paths from the user
 
 
-    #Make the if statements on persona choice     
-    
+    while rep:
+        
+        message = start_recording()
+        print(message)
+
     
 
-    # response = chat_bot(message, persona)
+        #persona_choice()
+
+        reply = ask_oreo(client, message, persona)
+
+        # this allows us to see what it will say before it says it.
+        print(reply)
+
+        speech.stream_speech(reply, language="English")  # Stream the reply as speech
+
+        question = input("Do you want to continue? (y/n): ")
+
+        if question == 'y':
+            rep = True
+        else:
+            rep = False
+
+
     

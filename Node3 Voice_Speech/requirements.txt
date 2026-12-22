@@ -1,0 +1,13 @@
+numpy
+sounddevice
+soundfile
+scipy
+keyboard
+python-dotenv
+faster-whisper
+google-genai
+torch
+coqui-tts
+torchaudio
+torchcodec
+six
